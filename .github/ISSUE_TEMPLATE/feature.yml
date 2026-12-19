@@ -1,0 +1,25 @@
+name: Widget proposal
+about: Propose a new component or host capability
+labels: enhancement
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: User scenario
+      description: What should the component help users do?
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data and capabilities
+      description: List required data bindings, refresh frequency, and permissions.
+    validations:
+      required: true
+  - type: textarea
+    id: performance
+    attributes:
+      label: Performance budget
+      description: Expected CPU, memory, network, and background activity.
+    validations:
+      required: true

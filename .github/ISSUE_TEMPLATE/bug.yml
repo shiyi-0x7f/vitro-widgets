@@ -1,0 +1,27 @@
+name: Bug report
+about: Report a reproducible issue in a sample or documented API
+labels: bug
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Vitro and widget versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or minimal sample
+      description: Remove personal data and secrets before posting.

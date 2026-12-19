@@ -1,0 +1,18 @@
+{
+  "type": "by-shape",
+  "default": {
+    "type": "column",
+    "children": [
+      {"type": "text", "bind": "clock.time", "style": "title"},
+      {"type": "text", "bind": "clock.date", "style": "caption"}
+    ]
+  },
+  "column": {
+    "type": "column",
+    "children": [
+      {"type": "text", "bind": "clock.hour", "style": "title"},
+      {"type": "text", "bind": "clock.minute", "style": "title"},
+      {"type": "text", "bind": "clock.date", "style": "caption"}
+    ]
+  }
+}

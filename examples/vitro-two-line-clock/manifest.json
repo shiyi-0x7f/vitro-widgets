@@ -1,0 +1,12 @@
+{
+  "id": "vitro-two-line-clock",
+  "version": "1.0.0",
+  "manifestVersion": 1,
+  "minWidgetApi": 2,
+  "name": "双行时钟",
+  "description": "上行显示本地时间，下行显示日期",
+  "category": "time",
+  "spans": [[1, 1], [2, 1], [1, 2], [1, 3]],
+  "capabilities": ["clock.minute"],
+  "face": "face.json"
+}

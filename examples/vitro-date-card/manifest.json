@@ -1,0 +1,11 @@
+{
+  "id": "vitro-date-card",
+  "version": "1.0.0",
+  "manifestVersion": 1,
+  "minWidgetApi": 2,
+  "name": "日期牌",
+  "spans": [[1, 1], [2, 1], [1, 2]],
+  "capabilities": ["clock.minute"],
+  "options": [{"key": "show-time", "label": "显示时间", "default": true}],
+  "face": "face.json"
+}
