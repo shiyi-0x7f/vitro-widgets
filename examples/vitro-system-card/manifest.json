@@ -1,0 +1,11 @@
+{
+  "manifestVersion": 1,
+  "minWidgetApi": 2,
+  "id": "vitro-system-card",
+  "name": "系统一览",
+  "version": "1.0.0",
+  "spans": [[2, 1], [1, 2], [2, 2]],
+  "capabilities": ["system.usage", "system.status", "image.png", "host.actions"],
+  "options": [{"key": "details", "label": "显示内存占用", "default": true}],
+  "face": "face.json"
+}

@@ -1,0 +1,93 @@
+{
+  "type": "by-shape",
+  "default": {
+    "type": "grid",
+    "children": [
+      {
+        "type": "text",
+        "bind": "weather.temp",
+        "style": "title"
+      },
+      {
+        "type": "text",
+        "bind": "clock.world.Tokyo",
+        "font": "mono"
+      },
+      {
+        "type": "text",
+        "bind": "network.down",
+        "multiply": 0.00000095367431640625,
+        "decimals": 1,
+        "suffix": " MiB/s",
+        "fontSize": 14
+      },
+      {
+        "type": "text",
+        "bind": "disk.free"
+      },
+      {
+        "type": "text",
+        "bind": "bluetooth.battery"
+      },
+      {
+        "type": "button",
+        "text": "网络",
+        "textEn": "Network",
+        "action": "network.open"
+      }
+    ],
+    "columns": 3,
+    "padding": 10
+  },
+  "column": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "text": "东京",
+        "textEn": "Tokyo",
+        "style": "caption"
+      },
+      {
+        "type": "text",
+        "bind": "clock.world.Tokyo",
+        "font": "mono",
+        "style": "title"
+      },
+      {
+        "type": "text",
+        "bind": "weather.temp",
+        "multiply": 1.8,
+        "add": 32,
+        "suffix": "°F"
+      },
+      {
+        "type": "button",
+        "text": "天气",
+        "textEn": "Weather",
+        "action": "weather.open"
+      }
+    ]
+  },
+  "block": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "bind": "bluetooth.battery",
+        "style": "title"
+      },
+      {
+        "type": "progress",
+        "bind": "bluetooth.battery",
+        "animate": true
+      },
+      {
+        "type": "button",
+        "text": "蓝牙",
+        "textEn": "Bluetooth",
+        "action": "bluetooth.open"
+      }
+    ]
+  }
+}

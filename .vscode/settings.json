@@ -1,0 +1,16 @@
+{
+  "json.schemas": [
+    {
+      "fileMatch": [
+        "**/examples/**/manifest.json"
+      ],
+      "url": "./schemas/manifest.schema.json"
+    },
+    {
+      "fileMatch": [
+        "**/examples/**/face.json"
+      ],
+      "url": "./schemas/face.schema.json"
+    }
+  ]
+}

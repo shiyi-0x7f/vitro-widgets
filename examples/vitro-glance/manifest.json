@@ -1,0 +1,36 @@
+{
+  "manifestVersion": 1,
+  "minWidgetApi": 2,
+  "id": "vitro-glance",
+  "version": "1.0.0",
+  "name": "随身仪表",
+  "nameEn": "Glance",
+  "spans": [
+    [
+      2,
+      1
+    ],
+    [
+      3,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      2
+    ]
+  ],
+  "capabilities": [
+    "face.rich",
+    "weather.current",
+    "system.usage",
+    "network.rates",
+    "bluetooth.battery",
+    "clock.minute",
+    "host.actions"
+  ],
+  "face": "face.json"
+}

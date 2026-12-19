@@ -1,0 +1,25 @@
+{
+  "type": "by-shape",
+  "default": {
+    "type": "grid", "columns": 2, "gap": 12, "padding": 4,
+    "children": [
+      {"type": "image", "src": "assets/pulse.png"},
+      {"type": "column", "gap": 3, "children": [
+        {"type": "text", "text": "CPU", "style": "caption"},
+        {"type": "text", "bind": "system.cpu", "style": "title"},
+        {"type": "progress", "bind": "system.cpu"}
+      ]},
+      {"type": "button", "text": "内存详情", "action": "toggle:details"},
+      {"type": "progress", "bind": "system.memory", "when": "details"}
+    ]
+  },
+  "column": {
+    "type": "column", "gap": 6,
+    "children": [
+      {"type": "icon", "name": "sound"},
+      {"type": "text", "bind": "system.volume", "style": "title"},
+      {"type": "progress", "bind": "system.volume"},
+      {"type": "button", "text": "声音设置", "action": "sound.open"}
+    ]
+  }
+}

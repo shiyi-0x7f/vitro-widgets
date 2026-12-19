@@ -1,0 +1,709 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Vitro API 2 face",
+  "definitions": {
+    "key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{6}|option\\.[a-z0-9]+(-[a-z0-9]+)*)$"
+    },
+    "imageSource": {
+      "type": "string",
+      "pattern": "^(assets/[a-z0-9]+(-[a-z0-9]+)*\\.png|data:image/png;base64,[A-Za-z0-9+/]+={0,2})$"
+    },
+    "numeric": {
+      "anyOf": [
+        {
+          "enum": [
+            "system.cpu",
+            "system.memory",
+            "system.disk",
+            "system.battery",
+            "system.volume",
+            "weather.temp",
+            "weather.high",
+            "weather.low",
+            "disk.free",
+            "bluetooth.battery",
+            "network.down",
+            "network.up"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^option\\.[a-z0-9]+(-[a-z0-9]+)*$"
+        }
+      ]
+    },
+    "binding": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/numeric"
+        },
+        {
+          "enum": [
+            "clock.time",
+            "clock.date",
+            "clock.hour",
+            "clock.minute"
+          ]
+        },
+        {
+          "type": "string",
+          "pattern": "^clock\\.world\\..+$"
+        }
+      ]
+    },
+    "column": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "column"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/node"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": false
+        },
+        "padding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "background": {
+          "$ref": "#/definitions/color"
+        },
+        "gradientTo": {
+          "$ref": "#/definitions/color"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 48
+        },
+        "backgroundImage": {
+          "$ref": "#/definitions/imageSource"
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "row": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "row"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/node"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": false
+        },
+        "padding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "background": {
+          "$ref": "#/definitions/color"
+        },
+        "gradientTo": {
+          "$ref": "#/definitions/color"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 48
+        },
+        "backgroundImage": {
+          "$ref": "#/definitions/imageSource"
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "grid": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "grid"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/node"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": false
+        },
+        "padding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "background": {
+          "$ref": "#/definitions/color"
+        },
+        "gradientTo": {
+          "$ref": "#/definitions/color"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 48
+        },
+        "backgroundImage": {
+          "$ref": "#/definitions/imageSource"
+        },
+        "gap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        }
+      },
+      "required": [
+        "type",
+        "children",
+        "columns"
+      ],
+      "additionalProperties": false
+    },
+    "box": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "box"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/node"
+          },
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": false
+        },
+        "padding": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "background": {
+          "$ref": "#/definitions/color"
+        },
+        "gradientTo": {
+          "$ref": "#/definitions/color"
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 48
+        },
+        "backgroundImage": {
+          "$ref": "#/definitions/imageSource"
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "spacer": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "spacer"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "divider": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "divider"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "icon": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "icon"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "name": {
+          "enum": [
+            "clock",
+            "calendar",
+            "battery",
+            "sound",
+            "system",
+            "settings",
+            "heart",
+            "star"
+          ]
+        },
+        "color": {
+          "$ref": "#/definitions/color"
+        }
+      },
+      "required": [
+        "type",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "image": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "image"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "src": {
+          "$ref": "#/definitions/imageSource"
+        }
+      },
+      "required": [
+        "type",
+        "src"
+      ],
+      "additionalProperties": false
+    },
+    "progress": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "progress"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bind": {
+          "$ref": "#/definitions/numeric"
+        },
+        "ring": {
+          "type": "boolean"
+        },
+        "color": {
+          "$ref": "#/definitions/color"
+        },
+        "multiply": {
+          "type": "number",
+          "minimum": -1000000.0,
+          "maximum": 1000000.0
+        },
+        "add": {
+          "type": "number",
+          "minimum": -1000000.0,
+          "maximum": 1000000.0
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "bind"
+          ]
+        },
+        {
+          "required": [
+            "value"
+          ]
+        }
+      ]
+    },
+    "text": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "textEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "bind": {
+          "$ref": "#/definitions/binding"
+        },
+        "color": {
+          "$ref": "#/definitions/color"
+        },
+        "font": {
+          "enum": [
+            "ui",
+            "mono",
+            "serif"
+          ]
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 96
+        },
+        "bold": {
+          "type": "boolean"
+        },
+        "align": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
+        },
+        "style": {
+          "enum": [
+            "caption",
+            "body",
+            "title"
+          ]
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "suffix": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 16,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "multiply": {
+          "type": "number",
+          "minimum": -1000000.0,
+          "maximum": 1000000.0
+        },
+        "add": {
+          "type": "number",
+          "minimum": -1000000.0,
+          "maximum": 1000000.0
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "bind"
+          ]
+        },
+        {
+          "required": [
+            "text"
+          ]
+        }
+      ]
+    },
+    "button": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "button"
+        },
+        "when": {
+          "$ref": "#/definitions/key"
+        },
+        "equals": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "animate": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "textEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[^\\x00-\\x1f]*$"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "enum": [
+                "clock.open",
+                "calendar.open",
+                "sound.open",
+                "weather.open",
+                "network.open",
+                "bluetooth.open"
+              ]
+            },
+            {
+              "type": "string",
+              "pattern": "^(toggle|cycle):[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          ]
+        },
+        "color": {
+          "$ref": "#/definitions/color"
+        }
+      },
+      "required": [
+        "type",
+        "text",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "node": {
+      "oneOf": [
+        {
+          "$ref": "#/definitions/column"
+        },
+        {
+          "$ref": "#/definitions/row"
+        },
+        {
+          "$ref": "#/definitions/grid"
+        },
+        {
+          "$ref": "#/definitions/box"
+        },
+        {
+          "$ref": "#/definitions/spacer"
+        },
+        {
+          "$ref": "#/definitions/divider"
+        },
+        {
+          "$ref": "#/definitions/icon"
+        },
+        {
+          "$ref": "#/definitions/image"
+        },
+        {
+          "$ref": "#/definitions/progress"
+        },
+        {
+          "$ref": "#/definitions/text"
+        },
+        {
+          "$ref": "#/definitions/button"
+        }
+      ]
+    },
+    "shape": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "by-shape"
+        },
+        "default": {
+          "$ref": "#/definitions/node"
+        },
+        "row": {
+          "$ref": "#/definitions/node"
+        },
+        "column": {
+          "$ref": "#/definitions/node"
+        },
+        "compact": {
+          "$ref": "#/definitions/node"
+        },
+        "block": {
+          "$ref": "#/definitions/node"
+        }
+      },
+      "required": [
+        "type",
+        "default"
+      ],
+      "additionalProperties": false,
+      "minProperties": 3
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/definitions/node"
+    },
+    {
+      "$ref": "#/definitions/shape"
+    }
+  ]
+}

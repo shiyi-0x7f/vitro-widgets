@@ -1,0 +1,71 @@
+{
+  "manifestVersion": 1,
+  "minWidgetApi": 2,
+  "id": "vitro-daily-goal",
+  "version": "1.0.0",
+  "name": "今日目标",
+  "nameEn": "Daily goal",
+  "spans": [
+    [
+      2,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      2
+    ]
+  ],
+  "capabilities": [
+    "face.rich",
+    "host.actions"
+  ],
+  "face": "face.json",
+  "options": [
+    {
+      "key": "title",
+      "type": "text",
+      "label": "标题",
+      "labelEn": "Title",
+      "default": "Daily goal",
+      "storageKey": "headline"
+    },
+    {
+      "key": "percent",
+      "type": "number",
+      "label": "完成度",
+      "labelEn": "Progress",
+      "default": 72,
+      "min": 0,
+      "max": 100
+    },
+    {
+      "key": "accent",
+      "type": "color",
+      "label": "强调色",
+      "labelEn": "Accent",
+      "default": "#39C9AD"
+    },
+    {
+      "key": "mode",
+      "type": "choice",
+      "label": "目标",
+      "labelEn": "Goal",
+      "default": "Read",
+      "choices": [
+        "Read",
+        "Run",
+        "Rest"
+      ]
+    },
+    {
+      "key": "details",
+      "label": "显示详情",
+      "labelEn": "Details",
+      "default": true
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "type": "by-shape",
+  "default": {
+    "type": "row",
+    "children": [
+      {
+        "type": "progress",
+        "bind": "option.percent",
+        "multiply": 0.01,
+        "ring": true,
+        "color": "option.accent",
+        "animate": true
+      },
+      {
+        "type": "column",
+        "children": [
+          {
+            "type": "text",
+            "bind": "option.mode",
+            "color": "#E0E7FF",
+            "style": "caption"
+          },
+          {
+            "type": "text",
+            "bind": "option.percent",
+            "suffix": "%",
+            "font": "mono",
+            "color": "#FFFFFF",
+            "style": "title",
+            "animate": true
+          },
+          {
+            "type": "button",
+            "text": "换一组",
+            "textEn": "Cycle",
+            "action": "cycle:mode",
+            "color": "#FFFFFF"
+          }
+        ],
+        "gap": 3
+      }
+    ],
+    "background": "#142844",
+    "gradientTo": "#263C61",
+    "padding": 12,
+    "radius": 20
+  },
+  "column": {
+    "type": "column",
+    "children": [
+      {
+        "type": "text",
+        "bind": "option.title",
+        "style": "caption",
+        "bold": true
+      },
+      {
+        "type": "text",
+        "bind": "option.percent",
+        "suffix": "%",
+        "font": "serif",
+        "fontSize": 46,
+        "animate": true
+      },
+      {
+        "type": "progress",
+        "bind": "option.percent",
+        "multiply": 0.01,
+        "color": "option.accent",
+        "when": "details",
+        "animate": true
+      },
+      {
+        "type": "button",
+        "text": "进度条",
+        "textEn": "Bar",
+        "action": "toggle:details"
+      }
+    ],
+    "gap": 6
+  }
+}

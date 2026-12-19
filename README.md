@@ -11,6 +11,16 @@
 - `examples/`：可直接导入的免费样例
 - `.github/`：Issue 表单、Pull Request 模板和贡献规范
 
+## 选择一个样例
+
+| 样例 | 可以验证的功能 |
+| --- | --- |
+| [系统一览](examples/vitro-system-card) | 横竖布局、本地 PNG、音量与实例开关 |
+| [今日目标](examples/vitro-daily-goal) | 五种配置、圆环、渐变、条件与按钮 |
+| [随身仪表](examples/vitro-glance) | 天气、网络、磁盘、蓝牙电量与世界时钟 |
+
+打开 [API 参考](docs/API.md) 查看字段和权限，在[开发指南](docs/DEVELOPMENT.md)中查看编辑器补全与[实时预览](tools/preview.py)的使用方法。扩展能力需要配套的 API 2 开发构建。
+
 ## 快速开始
 
 1. 复制一个 `examples/` 下的样例目录
