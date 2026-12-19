@@ -28,6 +28,5 @@
 - 平台：Vitro Desktop 开发版
 - 独立进程插件宿主：暂未开放
 
-## 许可证
+## 许可证`r`n`r`n样例和文档使用 AGPL-3.0-or-later。每位作者保留自己贡献内容的版权。AGPL 允许商业使用。需要限制商业使用时，请为自己的组件提供单独的专有许可或双重许可。Vitro Desktop 本体及其内部实现不属于本仓库授权范围。详见 `LICENSE-COMMERCIAL-NOTES.md`。
 
-样例和文档使用 MIT License。Vitro Desktop 本体及其内部实现不属于本仓库授权范围。
