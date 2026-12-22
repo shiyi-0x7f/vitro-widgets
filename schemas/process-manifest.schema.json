@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Vitro API 3 local process manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["api", "manifestVersion", "id", "version", "name", "entry", "spans"],
+  "properties": {
+    "api": {"const": 3},
+    "manifestVersion": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)+$", "maxLength": 64},
+    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]{0,5})(\\.(0|[1-9][0-9]{0,5})){2}$"},
+    "name": {"$ref": "#/definitions/label"},
+    "surface": {"const": "canvas-v1"},
+    "entry": {"allOf": [{"$ref": "#/definitions/path"}, {"pattern": "\\.exe$"}]},
+    "icon": {"$ref": "#/definitions/path"},
+    "preview": {"$ref": "#/definitions/path"},
+    "stackable": {"type": "boolean"},
+    "memoryLimitMiB": {"type": "integer", "minimum": 64, "maximum": 2048},
+    "arguments": {"type": "array", "items": {"$ref": "#/definitions/label"}, "maxItems": 8},
+    "permissions": {
+      "type": "array", "uniqueItems": true,
+      "items": {"enum": ["media.session", "notifications", "network", "files"]}
+    },
+    "spans": {
+      "type": "array", "uniqueItems": true, "minItems": 1, "maxItems": 48,
+      "items": {
+        "type": "array", "minItems": 2, "maxItems": 2,
+        "items": [{"type": "integer", "minimum": 1, "maximum": 8}, {"type": "integer", "minimum": 1, "maximum": 6}]
+      }
+    }
+  },
+  "definitions": {
+    "label": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[^\\x00-\\x1f]+$"},
+    "path": {"type": "string", "minLength": 1, "maxLength": 260, "pattern": "^(?![\\\\/])(?!.*(?:^|[\\\\/])\\.{1,2}(?:[\\\\/]|$))[^:\\x00]+$"}
+  }
+}

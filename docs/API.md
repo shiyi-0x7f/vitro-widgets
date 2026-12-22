@@ -1,5 +1,7 @@
 # Vitro Widgets API 2
 
+交互画布、进程包和输入协议见 [API 3](API3.md)。
+
 ## 1. 包结构
 
 ```text

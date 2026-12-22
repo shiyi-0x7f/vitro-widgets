@@ -1,0 +1,103 @@
+# Vitro Widgets API 3 · 交互画布
+
+适用于支持 `canvas-v1` 的 Windows x64 开发版。目标是能在桌面上使用的交互卡片，例如棋盘、回合制小游戏和可操作仪表。插件决定业务逻辑和绘图指令，Vitro 管理卡片窗口、焦点、缩放、绘制与进度保存。只需要本仓库和配套开发版。无需访问 Vitro 源码、链接内部库或读取宿主数据文件。
+
+## 从零运行坐标板
+
+准备 Visual Studio 2022 的 C++ 桌面工具链和 Windows SDK。在带 x64 MSVC 环境的 PowerShell 中进入本仓库根目录。将 `$vitro` 设为配套开发版可执行文件的路径。关闭正在使用的 Vitro 后再启动测试实例，单实例锁不会因为数据目录不同而解除。
+
+```powershell
+$vitro = 'C:\Path\To\Vitro.exe'
+$data = Join-Path $env:LOCALAPPDATA 'VitroCanvasLab'
+$dir = Join-Path $data 'process-plugins\canvas-pad'
+New-Item -ItemType Directory -Force -Path $dir | Out-Null
+cl /nologo /std:c++20 /EHsc /utf-8 /O2 /MT /I sdk process-examples/canvas-pad/main.cpp "/Fo:$data/pad.obj" "/Fe:$dir/pad.exe" windowsapp.lib advapi32.lib
+if ($LASTEXITCODE) { throw 'build failed' }
+Copy-Item process-examples/canvas-pad/process-manifest.json $dir
+& $vitro --development --data-dir $data
+```
+
+1. 启用桌面小组件。在小组件库中找到「交互画布 · 坐标板」，选 2×2 并拖到空位。预览阶段不会启动 `pad.exe`。放下后出现一张深蓝色坐标板。
+2. 点击移动方块，滑动到另一位置，再按方向键。计数应为 3。按空格居中，按 Esc 退出焦点，方向键不再改变计数。
+3. 拖顶部横条移动卡片，拖底角调整大小，或右键选尺寸。添加第二张，检查两张计数互不影响。在第一张改变位置后等待约一秒，退出并使用同一个 `$data` 重新启动，检查原位和计数。
+4. 隐藏全部实例，检查 `pad.exe` 退出。重新显示应恢复。开发时先关闭测试实例再替换 EXE，重新打开组件库。不要直接双击插件程序，也不要使用 API 2 的 JSON 导入器。
+
+[完整示例](../process-examples/canvas-pad/main.cpp) 只包含业务回调。[单头文件 SDK](../sdk/canvas.hpp) 负责管道、握手和序列化。移植时更改目录、清单 id、名称、入口和编译输出。可在自己的目录使用公开头文件路径作为 `/I` 参数。仓库示例和 SDK 按仓库 [LICENSE](../LICENSE) 授权，发布前请核对授权条件。
+
+## 包与清单
+
+以 [坐标板清单](../process-examples/canvas-pad/process-manifest.json) 为模板。每个包独占 `<数据目录>/process-plugins/<id>/`，清单为 UTF-8 `process-manifest.json`，最多 16 KiB。使用 [Draft 7 Schema](../schemas/process-manifest.schema.json) 检查结构，宿主还会校验磁盘文件、字符长度和尺寸连续性。禁止额外字段，包括 `$schema`。
+
+| 字段 | 规则 |
+| --- | --- |
+| `api`、`manifestVersion`、`surface` | 交互卡片分别填 `3`、`1`、`"canvas-v1"`。省略 surface 会走音乐快照。 |
+| `id`、`version`、`name` | id 为小写字母和数字组成的多段短横线名称，最多 64 字符。三段数字版本，每段 1 至 6 位，无多余前导零。名称 1 至 128 个 UTF-16 代码单元。 |
+| `entry` | 包内相对路径，后缀 `.exe`。所有包路径禁止绝对路径、上级目录和重解析点。 |
+| `spans` | 不重复的 `[列,行]`，列 1 至 8，行 1 至 6。单格、横条、竖条、多行多列分别声明。条形长度连续，多行多列组成完整矩形，例如 2×2 到 3×3 要列出四种组合。 |
+| `icon`、`preview` | 可选包内 PNG，各边最多 256 像素，分别最多 512、256 KiB。只用于静态展示。 |
+| `stackable`、`memoryLimitMiB` | 当前独立卡片请填 false。内存上限可选整数 64 至 2048，默认 256。 |
+| `permissions`、`arguments` | 普通游戏用空权限。可声明 `media.session`、`notifications`、`network`、`files`，不可重复。声明不代表提供对应服务。可选启动参数最多八个，各 1 至 128 字符，加引号后总长最多 1024。 |
+
+仅运行可信本地代码。插件以当前用户运行，独立进程和内存限制不提供文件或网络沙箱。不要存储令牌、读取其他插件数据、安装全局键盘钩子或自行覆盖桌面窗口。
+
+## 编程模型
+
+入口 `int wmain(int argc, wchar_t** argv)` 调用 `vitro_widgets::run(argc, argv, render)`。回调签名为 `Frame render(const View& v)`。每次先恢复 `v.state`，处理一个事件，返回完整画面和新的 `Frame::state`。初始状态为空。无变化也要原样返回存档，空串表示清除。建议带格式版本并校验范围。状态是明文字符串，最多 4096 个 UTF-16 代码单元，不含 U+0000 到 U+001F。宿主合并写入布局，约 800 ms 后落盘。异常断电可能损失最近一次操作，移除实例会移除对应进度。
+
+同包共享一个进程，按 `v.instance` 区分。不要把棋盘或得分放在跨实例的全局变量。插件可以完全无状态。每次 `view` 必须能单凭输入重绘。隐藏实例停止接收请求，最后一张隐藏或移除时宿主关闭子进程。重新显示、重启或进程恢复都会收到新的 `view`。不保证单独收到隐藏事件。
+
+| View 字段 | 含义 |
+| --- | --- |
+| `width, height` | 画布可用整数 DIP，原点在内容左上，向右、向下为正。顶部 18 DIP 已扣除。绘制和命中共用这个坐标系，不要再乘 DPI。底角约 30 DIP 是宿主缩放区，避开关键按钮。 |
+| `dpi, focused` | 屏幕 DPI、是否获得键盘焦点。失焦时可暂停逻辑计时。 |
+| `event = view` | 首次显示、尺寸、DPI 或焦点变化。只重绘，不重复执行操作。 |
+| `event = tap / swipe` | 左键抬起时发送。`x,y` 是起点，`endX,endY` 是终点，裁到画布内。横纵位移绝对值之和小于 6 DIP 为 tap。滑动可用位移较大的轴判断方向。 |
+| `event = key` | `key` 为 `Left Right Up Down W A S D Enter Space` 之一。点击画布获得焦点，按 Esc 或切换窗口释放。无全局按键、长按重复或任意字符输入。 |
+| `event = timer` | 上一次请求的单次唤醒。每次返回重新决定是否继续。 |
+
+`Frame` 按调用顺序绘制，后画的覆盖先画的。下面的 `Box` 使用 `{x,y,width,height}`。坐标在 0 至 4096 内，宽高至少 1，超出画布的部分会裁剪。颜色为不透明 `0xRRGGBB`。
+
+```cpp
+vitro_widgets::Frame f;
+f.state = v.state;
+f.durationMs = 150;
+vitro_widgets::Box from{20, 20, 56, 56}, to{80, 20, 56, 56};
+f.rect(to, 0x2c536f, 12, from);
+f.text(to, L"8", 0xffffff, 24, from);
+return f;
+```
+
+- `rect(box, rgb, radius, from)` 绘制圆角矩形，半径 0 至 128，默认 0。`text(box, label, rgb, size, from)` 居中绘制半粗文字，字号 6 至 128，文字 1 至 128 个 UTF-16 代码单元，无控制字符。
+- `from` 可省略。提供时宿主按 `durationMs` 从起始框缓动到目标框，0 至 500 ms。位移和缩放无需逐帧 IPC。一次返回 1 至 128 条指令。
+- `nextMs` 默认为 0，静止时不轮询。需要逻辑时钟时设置 50 至 60000 的整数毫秒值。它是最早唤醒时间，不保证固定帧率。新响应替换上次计划。输入队列每实例最多 16 个，超出丢弃新输入，失焦或改尺寸可能清除积压事件。
+- 画布请求超时预算 250 ms。避免在回调中等待网络、磁盘或睡眠。无效格式、超时或异常退出会触发进程恢复，连续失败后停止自动重试。修复后隐藏全部实例再显示或重启开发版。
+
+## 其他语言的线协议
+
+启动参数依次为 `--vitro-widget-plugin <pipe> <id> <version> --generation <n> --parent-pid <pid>`，末尾可附清单参数。插件是命名管道服务端，按给定名称创建本用户专用双向消息管道，拒绝远程客户端并校验来访 PID。宿主检查实际进程身份。约 5 秒内连接。每条消息单次写入 UTF-8 JSON，无 BOM、无长度前缀、无换行分隔。最大 256 KiB，按消息边界完整读取。
+
+1. 宿主发送 `hello`，插件原样回显路由字段并把 `type` 改为 `ready`。
+2. 宿主发送 `action`，`action` 字段为 `canvas.v1`。回显 `protocol`、`requestId`、`generation`、`permissions`、`packageId`、`instanceId` 和 `action`，`type` 改为 `ack`，替换 `values`。编号按请求取值。`values` 内所有值均为字符串。
+3. 宿主发送 `shutdown`，回显路由字段并改为 `ack`，立即退出。管道断开也应退出。不要主动推送消息。
+
+一次请求及响应如下，实例名和代次仅作示例。
+
+```json
+{"protocol":1,"type":"action","requestId":2,"generation":7,"permissions":0,"packageId":"canvas-pad","instanceId":"a","action":"canvas.v1","values":{"width":"344","height":"326","dpi":"96","focused":"1","event":"key","key":"Right","x":"0","y":"0","endX":"0","endY":"0","state":"7"}}
+```
+
+```json
+{"protocol":1,"type":"ack","requestId":2,"generation":7,"permissions":0,"packageId":"canvas-pad","instanceId":"a","action":"canvas.v1","values":{"state":"8","frame":"{\"items\":[[\"rect\",80,20,56,56,2904943,12,20,20,56,56],[\"text\",80,20,56,56,16777215,24,\"8\",20,20,56,56]],\"durationMs\":150,\"nextMs\":0}"}}
+```
+
+`frame` 是紧凑 JSON 字符串，最多 32768 个 UTF-16 代码单元，必须包含且仅包含 `items`、`durationMs` 和 `nextMs`。指令数组的字段顺序为 `["rect",x,y,w,h,rgb,radius]` 或 `["text",x,y,w,h,rgb,size,label]`，可在末尾追加四个起始框数值。事件不适用的键名为空串、坐标为 0。`focused` 取 `"1"` 或 `"0"`。
+
+## 排查与交付
+
+- 库里找不到包时，检查数据目录、文件名、入口、版本、尺寸集合与开发版是否支持 surface。仅预览图不代表程序已经运行。
+- 卡片显示不可用时，检查管道身份、请求回显、超时、预算和必填字段。SDK 退出码 2 为启动参数，3 为断管，4 为身份字段，5 为消息顺序，6 为写入或超长，7 为 WinRT 错误，8 为其他标准异常。
+- 提交复现时附开发版版本、插件清单、尺寸、DPI、操作步骤和预期结果。不要上传真实用户存档或本机路径。
+
+### 给游戏开发 Agent 的任务说明
+
+只使用本仓库公开的 `docs/API3.md`、`schemas/process-manifest.schema.json`、`sdk/canvas.hpp`、坐标板样例和指定的 Vitro 开发版二进制。禁止打开、搜索或依赖宿主私有源码、内部测试和构建配置。独立实现自己的游戏包，先测试规则和存档，再使用隔离数据目录实测安装、拖放、焦点、键盘、滑动、动画、重新开始、不同尺寸、双实例隔离、隐藏恢复和重启续玩。交付可复现编译步骤、源文件、清单、可加载目录与实测记录。记录协议无法实现的需求，勿修改宿主。

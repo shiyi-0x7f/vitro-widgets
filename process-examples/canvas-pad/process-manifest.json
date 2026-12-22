@@ -1,0 +1,13 @@
+{
+  "api": 3,
+  "manifestVersion": 1,
+  "id": "canvas-pad",
+  "version": "1.0.0",
+  "name": "交互画布 · 坐标板",
+  "entry": "pad.exe",
+  "surface": "canvas-v1",
+  "spans": [[2, 2], [2, 3], [3, 2], [3, 3]],
+  "stackable": false,
+  "permissions": [],
+  "memoryLimitMiB": 128
+}

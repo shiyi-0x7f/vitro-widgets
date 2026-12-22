@@ -2,7 +2,9 @@
 
 公开的小组件开发文档与免费样例。
 
-本仓库面向 Vitro Widgets API 2。组件使用声明式 `manifest.json` 和 `face.json`，由 Vitro Core 负责校验、渲染、布局、实例配置和生命周期管理。
+开发可交互的独立进程组件，请从 [API 3 交互画布开发指南](docs/API3.md) 开始。配套开发版提供[坐标板示例](process-examples/canvas-pad)、[C++ SDK](sdk/canvas.hpp) 和 [进程清单 Schema](schemas/process-manifest.schema.json)。只需公开资料和开发版即可接入。
+
+下列示例面向 Vitro Widgets API 2。组件使用声明式 `manifest.json` 和 `face.json`，由 Vitro Core 负责校验、渲染、布局、实例配置和生命周期管理。
 
 ## 仓库内容
 

@@ -1,5 +1,7 @@
 # 开发与贡献指南
 
+独立进程组件请先看 [API 3 本地编译、放置和验收](API3.md)。下列预览工具用于 API 2。
+
 ## 本地验证
 
 在 VS Code 中打开仓库根目录。`examples/` 下的两个 JSON 文件会关联[清单](../schemas/manifest.schema.json)和[布局](../schemas/face.schema.json)的 Draft 7 Schema。复制到其他目录时请修改工作区的 `json.schemas` 匹配路径。不要把 `$schema` 写入组件包。编辑器可以提示字段与类型，跨文件引用、能力并集、尺寸连续性、节点预算、文件大小和实际绘制以原生校验为准。

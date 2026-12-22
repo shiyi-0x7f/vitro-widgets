@@ -1,6 +1,10 @@
 {
   "json.schemas": [
     {
+      "fileMatch": ["**/process-examples/**/process-manifest.json"],
+      "url": "./schemas/process-manifest.schema.json"
+    },
+    {
       "fileMatch": [
         "**/examples/**/manifest.json"
       ],
