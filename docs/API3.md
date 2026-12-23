@@ -54,6 +54,7 @@ Copy-Item process-examples/canvas-pad/process-manifest.json $dir
 | `event = tap / swipe` | 左键抬起时发送。`x,y` 是起点，`endX,endY` 是终点，裁到画布内。横纵位移绝对值之和小于 6 DIP 为 tap。滑动可用位移较大的轴判断方向。 |
 | `event = key` | `key` 为 `Left Right Up Down W A S D Enter Space` 之一。点击画布获得焦点，按 Esc 或切换窗口释放。无全局按键、长按重复或任意字符输入。 |
 | `event = timer` | 上一次请求的单次唤醒。每次返回重新决定是否继续。 |
+| `event = menu` | 右键选中插件菜单项。`menuAction` 是动作 ID，不要求键盘焦点。 |
 
 `Frame` 按调用顺序绘制，后画的覆盖先画的。下面的 `Box` 使用 `{x,y,width,height}`。坐标在 0 至 4096 内，宽高至少 1，超出画布的部分会裁剪。颜色为不透明 `0xRRGGBB`。
 
@@ -91,6 +92,30 @@ return f;
 ```
 
 `frame` 是紧凑 JSON 字符串，最多 32768 个 UTF-16 代码单元，必须包含且仅包含 `items`、`durationMs` 和 `nextMs`。指令数组的字段顺序为 `["rect",x,y,w,h,rgb,radius]` 或 `["text",x,y,w,h,rgb,size,label]`，可在末尾追加四个起始框数值。事件不适用的键名为空串、坐标为 0。`focused` 取 `"1"` 或 `"0"`。
+
+## 第三方右键菜单
+
+`Frame` 可附带最多 16 个菜单项，最多三层嵌套。每项使用稳定的 `id`、显示用 `label`、可选的 `enabled` 和 `children`。菜单项的 `id` 只会作为动作 ID 回传给同一插件，不能声明宿主命令、URI 或可执行文件。插件在一次画布响应中返回 `menu` 后，用户右键该卡片即可看到它。
+
+```cpp
+Frame render(const View& v)
+{
+    Frame f;
+    f.state = v.state;
+    if (v.event == L"menu")
+        f.state = v.menuAction == L"new-game" ? L"" : v.menuAction;
+    f.menu({{L"new-game", L"新游戏"}, {L"difficulty", L"难度", true,
+        {{L"easy", L"简单"}, {L"hard", L"困难"}}}});
+    f.rect({0, 0, double(v.width), double(v.height)}, 0x203958, 16);
+    return f;
+}
+```
+
+点击菜单后宿主发送一个普通 `canvas.v1` 请求，`View::event` 为 `menu`，`View::key` 为空，`View::state` 保持原值，`View::menuAction` 为被点击的动作 ID。禁用项不会发送请求。菜单 ID 在同一帧中必须唯一，标签和 ID 最多 64 个 UTF-16 代码单元，控制字符和未知字段会使整帧被拒绝。
+
+其他语言在 `ack` 的 `values` 内与 `frame`、`state` 并列返回可选的 `menu` 字符串，内容为 JSON 数组，最多 4096 个 UTF-16 代码单元。每帧替换菜单，省略即清除。旧宿主只接受两个字段，使用前请确认开发版支持菜单。ID 限 `[A-Za-z0-9_.-]{1,64}`，标签不能留空。`enabled` 默认为 true，父项禁用时子项也禁用。`children` 如提供须为非空数组，父项也计入 16 项上限。
+
+宿主还会在第三方组件的右键菜单中提供“打开插件目录”和“重新加载插件”。前者打开安装目录，后者重启同包所有可见实例共享的进程，保留桌面布局和已返回的实例状态。重载沿用原启动配置，不重新读取清单。两项由宿主处理，插件不能覆盖或隐藏。
 
 ## 排查与交付
 

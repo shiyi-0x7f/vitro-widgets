@@ -13,6 +13,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace vitro_widgets {
@@ -22,6 +23,7 @@ struct View {
     int width, height, dpi;
     bool focused;
     int x, y, endX, endY;
+    std::wstring menuAction;
 };
 
 struct Box {
@@ -31,6 +33,14 @@ struct Box {
 struct Frame {
     std::wstring state;
     int durationMs = 0, nextMs = 0;
+
+    struct MenuItem {
+        std::wstring id, label;
+        bool enabled = true;
+        std::vector<MenuItem> children;
+    };
+
+    void menu(std::vector<MenuItem> entries) { menu_items = std::move(entries); }
 
     void rect(Box box, unsigned rgb, double radius = 0, std::optional<Box> from = {})
     {
@@ -47,6 +57,12 @@ struct Frame {
         frame.SetNamedValue(L"items", items);
         frame.SetNamedValue(L"nextMs", json::JsonValue::CreateNumberValue(nextMs));
         frame.SetNamedValue(L"durationMs", json::JsonValue::CreateNumberValue(durationMs));
+        if (!menu_items.empty()) {
+            json::JsonArray menu;
+            for (const auto& item : menu_items)
+                append_menu(menu, item);
+            result.SetNamedValue(L"menu", json::JsonValue::CreateStringValue(menu.Stringify()));
+        }
         result.SetNamedValue(L"frame", json::JsonValue::CreateStringValue(frame.Stringify()));
         result.SetNamedValue(L"state", json::JsonValue::CreateStringValue(state));
         return result;
@@ -54,6 +70,21 @@ struct Frame {
 
 private:
     json::JsonArray items;
+    std::vector<MenuItem> menu_items;
+    static void append_menu(json::JsonArray& target, const MenuItem& item)
+    {
+        json::JsonObject object;
+        object.SetNamedValue(L"id", json::JsonValue::CreateStringValue(item.id));
+        object.SetNamedValue(L"label", json::JsonValue::CreateStringValue(item.label));
+        object.SetNamedValue(L"enabled", json::JsonValue::CreateBooleanValue(item.enabled));
+        if (!item.children.empty()) {
+            json::JsonArray children;
+            for (const auto& child : item.children)
+                append_menu(children, child);
+            object.SetNamedValue(L"children", children);
+        }
+        target.Append(object);
+    }
     void add(Box box, unsigned rgb, double size, const winrt::hstring* label, std::optional<Box> from)
     {
         json::JsonArray a;
@@ -107,9 +138,12 @@ inline View read_view(const json::JsonObject& request)
     const auto values = request.GetNamedObject(L"values");
     const auto get = [&](const wchar_t* key) { return std::wstring(values.GetNamedString(key)); };
     const auto number = [&](const wchar_t* key) { return std::stoi(get(key)); };
-    return {std::wstring(request.GetNamedString(L"instanceId")), get(L"event"), get(L"state"), get(L"key"),
+    View view{std::wstring(request.GetNamedString(L"instanceId")), get(L"event"), get(L"state"),
+            get(L"event") == L"menu" ? L"" : get(L"key"),
             number(L"width"), number(L"height"), number(L"dpi"), get(L"focused") == L"1",
-            number(L"x"), number(L"y"), number(L"endX"), number(L"endY")};
+            number(L"x"), number(L"y"), number(L"endX"), number(L"endY"),
+            get(L"event") == L"menu" ? get(L"menuAction") : L""};
+    return view;
 }
 } // namespace detail
 
