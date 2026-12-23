@@ -16,7 +16,8 @@
     "preview": {"$ref": "#/definitions/path"},
     "stackable": {"type": "boolean"},
     "memoryLimitMiB": {"type": "integer", "minimum": 64, "maximum": 2048},
-    "arguments": {"type": "array", "items": {"$ref": "#/definitions/label"}, "maxItems": 8},
+    "arguments": {"type": "array", "maxItems": 8, "items": {"allOf": [{"$ref": "#/definitions/label"}, {"not": {"const": "--vitro-widget-storage"}}]}},
+    "openData": {"type": "array", "uniqueItems": true, "maxItems": 2, "items": {"enum": ["clock", "media.session"]}},
     "permissions": {
       "type": "array", "uniqueItems": true,
       "items": {"enum": ["media.session", "notifications", "network", "files"]}
@@ -29,6 +30,9 @@
       }
     }
   },
+  "dependencies": {"openData": ["surface"]},
+  "if": {"required": ["openData"], "properties": {"openData": {"contains": {"const": "media.session"}}}},
+  "then": {"required": ["permissions"], "properties": {"permissions": {"contains": {"const": "media.session"}}}},
   "definitions": {
     "label": {"type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[^\\x00-\\x1f]+$"},
     "path": {"type": "string", "minLength": 1, "maxLength": 260, "pattern": "^(?![\\\\/])(?!.*(?:^|[\\\\/])\\.{1,2}(?:[\\\\/]|$))[^:\\x00]+$"}

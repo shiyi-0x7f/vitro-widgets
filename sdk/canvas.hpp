@@ -10,6 +10,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 
 #include <array>
+#include <filesystem>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -18,12 +19,27 @@
 
 namespace vitro_widgets {
 namespace json = winrt::Windows::Data::Json;
+inline std::optional<std::filesystem::path> storage_directory(int argc, wchar_t** argv)
+{
+    if (argc < 11 || std::wstring_view(argv[9]) != L"--vitro-widget-storage")
+        return std::nullopt;
+    std::filesystem::path path(argv[10]);
+    return path.is_absolute() ? std::optional<std::filesystem::path>(std::move(path)) : std::nullopt;
+}
+
+struct MediaSession {
+    bool active;
+    std::wstring title, artist, app;
+};
+
 struct View {
     std::wstring instance, event, state, key;
     int width, height, dpi;
     bool focused;
     int x, y, endX, endY;
     std::wstring menuAction;
+    std::optional<std::wstring> localTime;
+    std::optional<MediaSession> media;
 };
 
 struct Box {
@@ -143,6 +159,11 @@ inline View read_view(const json::JsonObject& request)
             number(L"width"), number(L"height"), number(L"dpi"), get(L"focused") == L"1",
             number(L"x"), number(L"y"), number(L"endX"), number(L"endY"),
             get(L"event") == L"menu" ? get(L"menuAction") : L""};
+    if (values.HasKey(L"open.clock.iso"))
+        view.localTime = get(L"open.clock.iso");
+    if (values.HasKey(L"open.media.active"))
+        view.media = MediaSession{get(L"open.media.active") == L"1", get(L"open.media.title"),
+                                  get(L"open.media.artist"), get(L"open.media.app")};
     return view;
 }
 } // namespace detail
