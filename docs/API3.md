@@ -2,11 +2,17 @@
 
 **Vitro Desktop Windows x64 正式版支持 API 3 和 `canvas-v1`**，可以直接用已安装的 `Vitro.exe` 开发和调试，无需另找开发版或编译宿主。本文以 0.2.0 正式构建和仓库的[坐标板](../process-examples/canvas-pad)为例。插件负责业务逻辑与绘图指令，Vitro 管理窗口、焦点、缩放、绘制与进度保存。
 
+**API 3 不限编程语言。** 可以用 C++ SDK，也可以用 Rust、C#、Go 等语言自行实现[进程通信协议](#其他语言的线协议)。以下 C++ 工具链只用于编译坐标板示例。
+
 已有可信的插件包可直接看[安装到日常桌面](#安装到日常桌面)。开发新插件建议先在独立目录试运行。
 
 ## 正式版开发
 
-安装 Visual Studio 2022 的「使用 C++ 的桌面开发」和 Windows SDK。在已加载 x64 MSVC 环境的 PowerShell 中进入本仓库根目录，确认 `cl.exe` 可用。下列步骤在同一窗口执行。自定义安装时将 `$vitro` 改为实际路径。
+### 选择语言与准备测试目录
+
+所有语言都使用[同一份清单格式](#包与清单)。把 `process-manifest.json` 和入口程序放在测试目录的 `process-plugins\<id>\` 下。`entry` 指向包内的 Windows `.exe`，不能直接填写脚本路径。宿主会核对管道服务端的 PID 和可执行文件路径，因此必须由入口进程本身提供管道服务，不能转交给另一个子进程。
+
+在 PowerShell 中设置以下变量。自定义安装时将 `$vitro` 改为实际路径。运行 C++ 示例时，先打开已加载 x64 MSVC 环境的 PowerShell，进入本仓库根目录。
 
 ```powershell
 $vitro = Join-Path $env:LOCALAPPDATA 'Programs\Vitro\Vitro.exe'
@@ -14,6 +20,15 @@ if (!(Test-Path -LiteralPath $vitro -PathType Leaf)) { throw 'Check the path to 
 (Get-Item -LiteralPath $vitro).VersionInfo.ProductVersion
 
 $data = Join-Path $env:LOCALAPPDATA 'VitroCanvasLab'
+```
+
+使用其他语言时，按[启动参数与消息格式](#其他语言的线协议)实现 Windows 消息模式命名管道和 UTF-8 JSON 通信。先验证 `hello → ready`，再处理 `canvas.v1` 和 `shutdown`。用所选语言的工具生成入口程序，准备好包后直接进入[隔离调试](#隔离调试)。
+
+### 可选示例：用 C++ 编译坐标板
+
+以下命令需要 Visual Studio 2022 的「使用 C++ 的桌面开发」和 Windows SDK。确认 `cl.exe` 可用，在上面的 PowerShell 窗口中继续执行。
+
+```powershell
 $dir = Join-Path $data 'process-plugins\canvas-pad'
 New-Item -ItemType Directory -Force -Path $dir -ErrorAction Stop | Out-Null
 cl.exe /nologo /std:c++20 /EHsc /utf-8 /O2 /MT /I sdk process-examples/canvas-pad/main.cpp "/Fo:$data\pad.obj" "/Fe:$dir\pad.exe" windowsapp.lib advapi32.lib
@@ -33,7 +48,9 @@ Copy-Item -LiteralPath 'process-examples\canvas-pad\process-manifest.json' -Dest
 
 `--development` 为本次启动启用开发模式，`--data-dir` 指向测试数据的绝对路径。两个参数一起使用，单独传 `--data-dir` 在普通启动时会被忽略。测试实例从 `%LOCALAPPDATA%\VitroCanvasLab\process-plugins` 读取包，布局和插件存档也留在测试目录。**目录隔离不提供安全沙箱**，仅运行可信程序。
 
-1. 启用桌面小组件，打开小组件库，将「交互画布 · 坐标板」以 2×2 拖到桌面。预览时不会启动 `pad.exe`，放下后应出现深蓝色坐标板。
+启用桌面小组件，打开小组件库并按清单中的名称找到插件。以坐标板为例，可按以下步骤验证。
+
+1. 将「交互画布 · 坐标板」以 2×2 拖到桌面。预览时不会启动 `pad.exe`，放下后应出现深蓝色坐标板。
 2. 从初始状态开始，点击、滑动、按一次方向键，计数应为 3。按空格居中，按 Esc 退出焦点。
 3. 调整尺寸并再添加一张，确认两张卡片独立计数。等待一秒后退出，用相同的 `$data` 和启动命令重开，检查位置和计数是否保留。
 4. 更新清单或重新编译前先退出测试实例，避免 EXE 被占用。重复运行编译命令会替换测试目录下的示例文件。结束测试后退出，正常从开始菜单启动 Vitro 即可回到日常桌面。
@@ -74,7 +91,9 @@ Copy-Item -LiteralPath $dir -Destination $target -Recurse -ErrorAction Stop
 
 ## 编程模型
 
-入口 `int wmain(int argc, wchar_t** argv)` 调用 `vitro_widgets::run(argc, argv, render)`。回调签名为 `Frame render(const View& v)`。每次先恢复 `v.state`，处理一个事件，返回完整画面和新的 `Frame::state`。初始状态为空。无变化也要原样返回存档，空串表示清除。建议带格式版本并校验范围。状态是明文字符串，最多 4096 个 UTF-16 代码单元，不含 U+0000 到 U+001F。宿主合并写入布局，约 800 ms 后落盘。异常断电可能损失最近一次操作，移除实例会移除对应进度。
+下文用 C++ SDK 的类型和函数说明画布行为。其他语言可直接处理[协议消息](#其他语言的线协议)，无需链接 SDK。
+
+C++ 示例的入口 `int wmain(int argc, wchar_t** argv)` 调用 `vitro_widgets::run(argc, argv, render)`。回调签名为 `Frame render(const View& v)`。每次先恢复 `v.state`，处理一个事件，返回完整画面和新的 `Frame::state`。初始状态为空。无变化也要原样返回存档，空串表示清除。建议带格式版本并校验范围。状态是明文字符串，最多 4096 个 UTF-16 代码单元，不含 U+0000 到 U+001F。宿主合并写入布局，约 800 ms 后落盘。异常断电可能损失最近一次操作，移除实例会移除对应进度。
 
 同包共享一个进程，按 `v.instance` 区分。不要把棋盘或得分放在跨实例的全局变量。插件可以完全无状态。每次 `view` 必须能单凭输入重绘。隐藏实例停止接收请求，最后一张隐藏或移除时宿主关闭子进程。重新显示、重启或进程恢复都会收到新的 `view`。不保证单独收到隐藏事件。
 
@@ -199,9 +218,9 @@ Frame render(const View& v)
 ## 排查与交付
 
 - 库里找不到包时，检查数据目录、文件名、入口、版本、尺寸集合与目标版本是否支持该 surface。仅预览图不代表程序已经运行。
-- 卡片显示不可用时，检查管道身份、请求回显、超时、预算和必填字段。SDK 退出码 2 为启动参数，3 为断管，4 为身份字段，5 为消息顺序，6 为写入或超长，7 为 WinRT 错误，8 为其他标准异常。
+- 卡片显示不可用时，检查管道身份、请求回显、超时、预算和必填字段。C++ SDK 退出码 2 为启动参数，3 为断管，4 为身份字段，5 为消息顺序，6 为写入或超长，7 为 WinRT 错误，8 为其他标准异常。
 - 提交复现时附 Vitro 版本、启动方式、插件清单、尺寸、DPI、操作步骤和预期结果。不要上传真实用户存档或本机路径。
 
 ### 给游戏开发 Agent 的任务说明
 
-只使用本仓库公开的 `docs/API3.md`、`schemas/process-manifest.schema.json`、`sdk/canvas.hpp`、坐标板样例和已安装的 Vitro Windows x64 正式版。正式版支持 API 3，隔离调试请按上文使用 `--development --data-dir`，无需额外下载宿主。禁止打开、搜索或依赖宿主私有源码、内部测试和构建配置。独立实现自己的游戏包，先测试规则和存档，再使用隔离数据目录实测安装、拖放、焦点、键盘、滑动、动画、重新开始、不同尺寸、双实例隔离、隐藏恢复和重启续玩。交付可复现编译步骤、源文件、清单、可加载目录与实测记录。记录协议无法实现的需求，勿修改宿主。
+遵循用户指定的编程语言，未指定时沿用项目现有语言。根据公开的 `docs/API3.md` 和 `schemas/process-manifest.schema.json` 开发。C++ 可使用 `sdk/canvas.hpp` 和坐标板示例，其他语言直接实现进程通信协议。使用已安装的 Vitro Windows x64 正式版，按上文添加 `--development --data-dir` 参数进行隔离调试。禁止打开、搜索或依赖宿主私有源码、内部测试和构建配置。独立实现自己的游戏包，先测试规则和存档，再使用隔离数据目录实测安装、拖放、焦点、键盘、滑动、动画、重新开始、不同尺寸、双实例隔离、隐藏恢复和重启续玩。交付可复现编译步骤、源文件、清单、可加载目录与实测记录。记录协议无法实现的需求，勿修改宿主。
