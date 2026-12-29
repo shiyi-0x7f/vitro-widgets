@@ -1,12 +1,12 @@
 # 开发与贡献指南
 
-独立进程组件请先看 [API 3 本地编译、放置和验收](API3.md)。下列预览工具用于 API 2。
+Vitro Windows x64 正式版支持 API 3 独立进程插件。请按[正式版开发、隔离调试和日常安装](API3.md)操作。下列预览工具仅用于 API 2。
 
 ## 本地验证
 
 在 VS Code 中打开仓库根目录。`examples/` 下的两个 JSON 文件会关联[清单](../schemas/manifest.schema.json)和[布局](../schemas/face.schema.json)的 Draft 7 Schema。复制到其他目录时请修改工作区的 `json.schemas` 匹配路径。不要把 `$schema` 写入组件包。编辑器可以提示字段与类型，跨文件引用、能力并集、尺寸连续性、节点预算、文件大小和实际绘制以原生校验为准。
 
-按 [API 第 4 节](API.md#4-验证与安装) 启动 `tools/preview.py`。选择尺寸后修改「今日目标」的 `percent.default`，保存后确认圆环更新。窗口约每 400 ms 检查文件变化，一次仅运行一个校验进程，失败时保留上次成功的图片。若原生工具不识别 `--preview` 或 `face.rich`，请使用配套的开发版。无窗口验证使用 `--once`，失败时退出码非零。
+按 [API 第 4 节](API.md#4-验证与安装) 启动 `tools/preview.py`。选择尺寸后修改「今日目标」的 `percent.default`，保存后确认圆环更新。窗口约每 400 ms 检查文件变化，一次仅运行一个校验进程，失败时保留上次成功的图片。若原生工具不识别 `--preview` 或 `face.rich`，请核对 `widget_package_tool` 版本与目标宿主的能力。无窗口验证使用 `--once`，失败时退出码非零。
 
 在独立数据目录中检查下列行为。
 

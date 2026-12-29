@@ -136,7 +136,7 @@ my-widget/
 
 占用率、电量、音量在文本里默认显示为整数百分比。桌面复用宿主采样，活跃卡片需要 `system.usage` 时约每 2 秒采样 CPU 与内存，磁盘最多每 30 秒采样一次。电量和音量随宿主状态变化刷新。订阅按整包能力决定，切换形状或 `when` 只改变显示。组件库和打包预览使用固定系统示例值，浏览目录不会为每个包启动采样。
 
-下面的 `face.json` 只需要 `"capabilities": ["system.status", "host.actions"]`。在支持新节点的开发版上校验，发布前用 `widget-catalog` 核对宿主支持的能力。
+下面的 `face.json` 只需要 `"capabilities": ["system.status", "host.actions"]`。在支持新节点的 Vitro 版本上校验，发布前用 `widget-catalog` 核对宿主支持的能力。
 
 ```json
 {
@@ -230,7 +230,7 @@ my-widget/
 
 ## 4. 验证与安装
 
-在仓库根目录运行下列 PowerShell 命令。将工具路径换成与目标开发版匹配的可信构建。此仓库不捆绑原生程序。
+在仓库根目录运行下列 PowerShell 命令。将工具路径换成与目标 Vitro 版本匹配的可信工具构建。此仓库不捆绑原生程序。
 
 ```powershell
 $tool = 'D:\path\to\widget_package_tool.exe'

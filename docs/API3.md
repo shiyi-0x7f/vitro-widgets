@@ -1,28 +1,59 @@
 # Vitro Widgets API 3 · 交互画布
 
-适用于支持 `canvas-v1` 的 Windows x64 开发版。目标是能在桌面上使用的交互卡片，例如棋盘、回合制小游戏和可操作仪表。插件决定业务逻辑和绘图指令，Vitro 管理卡片窗口、焦点、缩放、绘制与进度保存。只需要本仓库和配套开发版。无需访问 Vitro 源码、链接内部库或读取宿主数据文件。
+**Vitro Desktop Windows x64 正式版支持 API 3 和 `canvas-v1`**，可以直接用已安装的 `Vitro.exe` 开发和调试，无需另找开发版或编译宿主。本文以 0.2.0 正式构建和仓库的[坐标板](../process-examples/canvas-pad)为例。插件负责业务逻辑与绘图指令，Vitro 管理窗口、焦点、缩放、绘制与进度保存。
 
-## 从零运行坐标板
+已有可信的插件包可直接看[安装到日常桌面](#安装到日常桌面)。开发新插件建议先在独立目录试运行。
 
-准备 Visual Studio 2022 的 C++ 桌面工具链和 Windows SDK。在带 x64 MSVC 环境的 PowerShell 中进入本仓库根目录。将 `$vitro` 设为配套开发版可执行文件的路径。关闭正在使用的 Vitro 后再启动测试实例，单实例锁不会因为数据目录不同而解除。
+## 正式版开发
+
+安装 Visual Studio 2022 的「使用 C++ 的桌面开发」和 Windows SDK。在已加载 x64 MSVC 环境的 PowerShell 中进入本仓库根目录，确认 `cl.exe` 可用。下列步骤在同一窗口执行。自定义安装时将 `$vitro` 改为实际路径。
 
 ```powershell
-$vitro = 'C:\Path\To\Vitro.exe'
+$vitro = Join-Path $env:LOCALAPPDATA 'Programs\Vitro\Vitro.exe'
+if (!(Test-Path -LiteralPath $vitro -PathType Leaf)) { throw 'Check the path to Vitro.exe' }
+(Get-Item -LiteralPath $vitro).VersionInfo.ProductVersion
+
 $data = Join-Path $env:LOCALAPPDATA 'VitroCanvasLab'
 $dir = Join-Path $data 'process-plugins\canvas-pad'
-New-Item -ItemType Directory -Force -Path $dir | Out-Null
-cl /nologo /std:c++20 /EHsc /utf-8 /O2 /MT /I sdk process-examples/canvas-pad/main.cpp "/Fo:$data/pad.obj" "/Fe:$dir/pad.exe" windowsapp.lib advapi32.lib
-if ($LASTEXITCODE) { throw 'build failed' }
-Copy-Item process-examples/canvas-pad/process-manifest.json $dir
+New-Item -ItemType Directory -Force -Path $dir -ErrorAction Stop | Out-Null
+cl.exe /nologo /std:c++20 /EHsc /utf-8 /O2 /MT /I sdk process-examples/canvas-pad/main.cpp "/Fo:$data\pad.obj" "/Fe:$dir\pad.exe" windowsapp.lib advapi32.lib
+if ($LASTEXITCODE) { throw 'Build failed' }
+Copy-Item -LiteralPath 'process-examples\canvas-pad\process-manifest.json' -Destination $dir -ErrorAction Stop
+```
+
+编译后，`$dir` 内应直接包含 `pad.exe` 和 `process-manifest.json`。请为自己的插件另取目录和 `id`，同步修改名称、`entry` 和编译输出。[示例源码](../process-examples/canvas-pad/main.cpp) 中的 `render` 处理输入并返回画面和状态，[单头文件 SDK](../sdk/canvas.hpp) 负责管道、握手和序列化。示例与 SDK 按仓库 [LICENSE](../LICENSE) 授权。
+
+## 隔离调试
+
+先退出正在运行的 Vitro 和设置中心。Vitro 使用单实例锁，指定不同目录也不能同时启动两份。用同一份正式版运行以下命令。
+
+```powershell
 & $vitro --development --data-dir $data
 ```
 
-1. 启用桌面小组件。在小组件库中找到「交互画布 · 坐标板」，选 2×2 并拖到空位。预览阶段不会启动 `pad.exe`。放下后出现一张深蓝色坐标板。
-2. 点击移动方块，滑动到另一位置，再按方向键。计数应为 3。按空格居中，按 Esc 退出焦点，方向键不再改变计数。
-3. 拖顶部横条移动卡片，拖底角调整大小，或右键选尺寸。添加第二张，检查两张计数互不影响。在第一张改变位置后等待约一秒，退出并使用同一个 `$data` 重新启动，检查原位和计数。
-4. 隐藏全部实例，检查 `pad.exe` 退出。重新显示应恢复。开发时先关闭测试实例再替换 EXE，重新打开组件库。不要直接双击插件程序，也不要使用 API 2 的 JSON 导入器。
+`--development` 为本次启动启用开发模式，`--data-dir` 指向测试数据的绝对路径。两个参数一起使用，单独传 `--data-dir` 在普通启动时会被忽略。测试实例从 `%LOCALAPPDATA%\VitroCanvasLab\process-plugins` 读取包，布局和插件存档也留在测试目录。**目录隔离不提供安全沙箱**，仅运行可信程序。
 
-[完整示例](../process-examples/canvas-pad/main.cpp) 只包含业务回调。[单头文件 SDK](../sdk/canvas.hpp) 负责管道、握手和序列化。移植时更改目录、清单 id、名称、入口和编译输出。可在自己的目录使用公开头文件路径作为 `/I` 参数。仓库示例和 SDK 按仓库 [LICENSE](../LICENSE) 授权，发布前请核对授权条件。
+1. 启用桌面小组件，打开小组件库，将「交互画布 · 坐标板」以 2×2 拖到桌面。预览时不会启动 `pad.exe`，放下后应出现深蓝色坐标板。
+2. 从初始状态开始，点击、滑动、按一次方向键，计数应为 3。按空格居中，按 Esc 退出焦点。
+3. 调整尺寸并再添加一张，确认两张卡片独立计数。等待一秒后退出，用相同的 `$data` 和启动命令重开，检查位置和计数是否保留。
+4. 更新清单或重新编译前先退出测试实例，避免 EXE 被占用。重复运行编译命令会替换测试目录下的示例文件。结束测试后退出，正常从开始菜单启动 Vitro 即可回到日常桌面。
+
+## 安装到日常桌面
+
+只需安装现成插件时无需编译工具。退出 Vitro，把可信包解压到 `%LOCALAPPDATA%\Vitro\process-plugins\<id>\`。确保该层直接包含 `process-manifest.json` 和 `entry` 指向的程序，保留包内资源路径。不要双击插件 EXE，也不要用 API 2 的 JSON 导入器。
+
+如果刚完成上面的坐标板测试，可在原 PowerShell 中执行以下命令，只复制插件包，保留两套独立的配置与存档。
+
+```powershell
+$root = Join-Path $env:LOCALAPPDATA 'Vitro\process-plugins'
+$target = Join-Path $root 'canvas-pad'
+if (Test-Path -LiteralPath $target) { throw 'Already installed. Back up the existing package first.' }
+New-Item -ItemType Directory -Force -Path $root -ErrorAction Stop | Out-Null
+Copy-Item -LiteralPath $dir -Destination $target -Recurse -ErrorAction Stop
+& $vitro
+```
+
+正常启动后打开小组件库，选择插件尺寸并拖到桌面。找不到时，核对当前启动目录和清单，避免把包放成 `canvas-pad\canvas-pad\process-manifest.json`。更新时先退出 Vitro，备份旧包到扫描目录之外，再用完整新包替换同一 `id` 的目录。保留 `process-data\<id>` 下的存档。
 
 ## 包与清单
 
@@ -105,7 +136,7 @@ return f;
 - `rect(box, rgb, radius, from)` 绘制圆角矩形，半径 0 至 128，默认 0。`text(box, label, rgb, size, from)` 居中绘制半粗文字，字号 6 至 128，文字 1 至 128 个 UTF-16 代码单元，无控制字符。
 - `from` 可省略。提供时宿主按 `durationMs` 从起始框缓动到目标框，0 至 500 ms。位移和缩放无需逐帧 IPC。一次返回 1 至 128 条指令。
 - `nextMs` 默认为 0，静止时不轮询。需要逻辑时钟时设置 50 至 60000 的整数毫秒值。它是最早唤醒时间，不保证固定帧率。新响应替换上次计划。输入队列每实例最多 16 个，超出丢弃新输入，失焦或改尺寸可能清除积压事件。
-- 画布请求超时预算 250 ms。避免在回调中等待网络、磁盘或睡眠。无效格式、超时或异常退出会触发进程恢复，连续失败后停止自动重试。修复后隐藏全部实例再显示或重启开发版。
+- 画布请求超时预算 250 ms。避免在回调中等待网络、磁盘或睡眠。无效格式、超时或异常退出会触发进程恢复，连续失败后停止自动重试。修复后隐藏全部实例再显示或重启 Vitro。
 
 ## 尺寸、DPI 与桌面布局
 
@@ -113,7 +144,7 @@ return f;
 
 例如 2×2 和 3×2 的画布分别为 344×326 和 524×326 DIP。横条 2×1 是 344×146，竖条 1×2 是 164×326。顶部手柄已扣除。100% 切换到 150% 时，`dpi` 从 96 变为 144，同尺寸的宽高不变。可选尺寸还受工作区、空位及绘制预算限制。
 
-用坐标板验证布局时，先将测试副本清单中的 `"stackable": false` 改成 `true`，再启动配套开发版。
+用坐标板验证布局时，先将测试副本清单中的 `"stackable": false` 改成 `true`，再按上面的隔离调试命令启动 Vitro。
 
 1. 放置两张同尺寸坐标板，点出不同计数。按住 Shift 拖动顶部手柄到另一张上，目标卡保持在前面。各层都必须允许堆叠且支持目标尺寸。
 2. 用滚轮或右侧悬停箭头切换。右侧中线附近约 22×80 DIP 留给宿主控件。隐藏层没有独立窗口，也不再接收新画布请求。切回时按保存的 `state` 重绘。
@@ -161,16 +192,16 @@ Frame render(const View& v)
 
 点击菜单后宿主发送一个普通 `canvas.v1` 请求，`View::event` 为 `menu`，`View::key` 为空，`View::state` 保持原值，`View::menuAction` 为被点击的动作 ID。禁用项不会发送请求。菜单 ID 在同一帧中必须唯一，标签和 ID 最多 64 个 UTF-16 代码单元，控制字符和未知字段会使整帧被拒绝。
 
-其他语言在 `ack` 的 `values` 内与 `frame`、`state` 并列返回可选的 `menu` 字符串，内容为 JSON 数组，最多 4096 个 UTF-16 代码单元。每帧替换菜单，省略即清除。旧宿主只接受两个字段，使用前请确认开发版支持菜单。ID 限 `[A-Za-z0-9_.-]{1,64}`，标签不能留空。`enabled` 默认为 true，父项禁用时子项也禁用。`children` 如提供须为非空数组，父项也计入 16 项上限。
+其他语言在 `ack` 的 `values` 内与 `frame`、`state` 并列返回可选的 `menu` 字符串，内容为 JSON 数组，最多 4096 个 UTF-16 代码单元。每帧替换菜单，省略即清除。旧宿主只接受两个字段，使用前请确认目标版本支持菜单。ID 限 `[A-Za-z0-9_.-]{1,64}`，标签不能留空。`enabled` 默认为 true，父项禁用时子项也禁用。`children` 如提供须为非空数组，父项也计入 16 项上限。
 
 宿主还会在第三方组件的右键菜单中提供“打开插件目录”和“重新加载插件”。前者打开安装目录，后者重启同包所有可见实例共享的进程，保留桌面布局和已返回的实例状态。重载沿用原启动配置，不重新读取清单。两项由宿主处理，插件不能覆盖或隐藏。
 
 ## 排查与交付
 
-- 库里找不到包时，检查数据目录、文件名、入口、版本、尺寸集合与开发版是否支持 surface。仅预览图不代表程序已经运行。
+- 库里找不到包时，检查数据目录、文件名、入口、版本、尺寸集合与目标版本是否支持该 surface。仅预览图不代表程序已经运行。
 - 卡片显示不可用时，检查管道身份、请求回显、超时、预算和必填字段。SDK 退出码 2 为启动参数，3 为断管，4 为身份字段，5 为消息顺序，6 为写入或超长，7 为 WinRT 错误，8 为其他标准异常。
-- 提交复现时附开发版版本、插件清单、尺寸、DPI、操作步骤和预期结果。不要上传真实用户存档或本机路径。
+- 提交复现时附 Vitro 版本、启动方式、插件清单、尺寸、DPI、操作步骤和预期结果。不要上传真实用户存档或本机路径。
 
 ### 给游戏开发 Agent 的任务说明
 
-只使用本仓库公开的 `docs/API3.md`、`schemas/process-manifest.schema.json`、`sdk/canvas.hpp`、坐标板样例和指定的 Vitro 开发版二进制。禁止打开、搜索或依赖宿主私有源码、内部测试和构建配置。独立实现自己的游戏包，先测试规则和存档，再使用隔离数据目录实测安装、拖放、焦点、键盘、滑动、动画、重新开始、不同尺寸、双实例隔离、隐藏恢复和重启续玩。交付可复现编译步骤、源文件、清单、可加载目录与实测记录。记录协议无法实现的需求，勿修改宿主。
+只使用本仓库公开的 `docs/API3.md`、`schemas/process-manifest.schema.json`、`sdk/canvas.hpp`、坐标板样例和已安装的 Vitro Windows x64 正式版。正式版支持 API 3，隔离调试请按上文使用 `--development --data-dir`，无需额外下载宿主。禁止打开、搜索或依赖宿主私有源码、内部测试和构建配置。独立实现自己的游戏包，先测试规则和存档，再使用隔离数据目录实测安装、拖放、焦点、键盘、滑动、动画、重新开始、不同尺寸、双实例隔离、隐藏恢复和重启续玩。交付可复现编译步骤、源文件、清单、可加载目录与实测记录。记录协议无法实现的需求，勿修改宿主。
