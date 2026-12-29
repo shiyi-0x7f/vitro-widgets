@@ -8,9 +8,13 @@
 
 ## 仓库内容
 
+- `docs/API3.md`：API 3 独立进程交互画布开发手册、线协议、开放数据与右键菜单
+- `sdk/canvas.hpp`：API 3 单头文件 C++ SDK
+- `schemas/`：API 2 清单/布局 Schema 与 API 3 进程清单 Schema
+- `process-examples/`：API 3 独立进程画布示例（[坐标板](process-examples/canvas-pad)）
 - `docs/API.md`：API 2 清单、数据格式、尺寸和能力说明
 - `docs/DEVELOPMENT.md`：本地验证、调试和发布建议
-- `examples/`：可直接导入的免费样例
+- `examples/`：可直接导入的 API 2 免费样例
 - `.github/`：Issue 表单、Pull Request 模板和贡献规范
 
 ## 选择一个样例

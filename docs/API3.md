@@ -49,13 +49,42 @@ Copy-Item process-examples/canvas-pad/process-manifest.json $dir
 
 ### 插件存档与开放数据
 
-宿主在实际启动插件时创建 `<数据目录>/process-data/<id>/`。列目录和预览不会创建存档。调用 `storage_directory(argc, argv)` 获取路径，避免推算宿主目录。`openData` 只提供受控的只读字符串，时钟对应 `v.localTime`，媒体对应 `v.media`。未订阅字段为 `std::nullopt`。
+桌面宿主在实际启动插件时创建 `<数据目录>/process-data/<id>/`。列目录和预览不会创建存档。插件无需声明 `files` 即可在这里保存共享偏好、最高分和缓存。同一 ID 升级或移除桌面实例后，文件仍保留。请确认更新包的来源，避免把存档放在升级时会被替换的安装目录。
+
+在 `wmain` 中调用 `storage_directory(argc, argv)` 获取路径，避免推算宿主目录。旧宿主未传入该参数时函数返回 `std::nullopt`，此时可继续使用 `View::state`。文件格式和迁移由插件负责，请限制缓存大小，并将磁盘读写放在绘制回调之外。
+
+```cpp
+const auto directory = vitro_widgets::storage_directory(argc, argv);
+if (directory) {
+    const auto file = *directory / L"best-score.txt";
+    // 正式实现应校验文件内容，并用临时文件替换避免半写入。
+}
+```
+
+按需把 `openData` 加入进程清单。只需要时钟时可省略媒体绑定及权限；仅声明 `permissions` 不会收到开放数据。用户可在设置中心按包开关权限（重新加载或重启后生效），被拒绝或单实例关闭媒体注入时不再下发对应字段。
+
+```json
+{
+  "surface": "canvas-v1",
+  "permissions": ["media.session"],
+  "openData": ["clock", "media.session"]
+}
+```
+
+| SDK 字段 | 画布请求中的只读字符串 | 含义 |
+| --- | --- | --- |
+| `v.localTime` | `open.clock.iso` | 本地时间 `YYYY-MM-DDTHH:mm:ss`（无时区偏移）。在请求时取值，需要定时刷新时设置 `nextMs` |
+| `v.media->active` | `open.media.active` | `"1"` 表示有可展示会话（暂停时也可能为真），`"0"` 表示无会话且下方文本为空 |
+| `v.media->title`、`v.media->artist` | `open.media.title`、`open.media.artist` | 标题、作者，各最多 256 个 UTF-16 代码单元 |
+| `v.media->app` | `open.media.app` | 应用显示名，最多 128 个 UTF-16 代码单元 |
+
+未订阅或未授权的字段在 SDK 中为 `std::nullopt`，读取前请先判空（如 `if (v.media && v.media->active)`）。公开媒体字段变化会唤醒可见画布，封面和时间轴变化不会单独唤醒。绘制文本时仍需遵守 128 个 UTF-16 代码单元的指令限制。宿主未开放任意文件读取、配置遍历、媒体控制或通用网络代理，`network`、`files` 仅作能力声明。
 
 | View 字段 | 含义 |
 | --- | --- |
 | `width, height` | 画布可用整数 DIP，原点在内容左上，向右、向下为正。顶部 18 DIP 已扣除。绘制和命中共用这个坐标系，不要再乘 DPI。底角约 30 DIP 是宿主缩放区，避开关键按钮。区域和堆叠不会改变实例的局部坐标。 |
 | `dpi, focused` | 屏幕 DPI、是否获得键盘焦点。失焦时可暂停逻辑计时。 |
-| `event = view` | 首次显示、尺寸、DPI 或焦点变化。只重绘，不重复执行操作。 |
+| `event = view` | 首次显示、尺寸、DPI、焦点或订阅的媒体字段变化。只重绘，不重复执行操作。 |
 | `event = tap / swipe` | 左键抬起时发送。`x,y` 是起点，`endX,endY` 是终点，裁到画布内。横纵位移绝对值之和小于 6 DIP 为 tap。滑动可用位移较大的轴判断方向。 |
 | `event = key` | `key` 为 `Left Right Up Down W A S D Enter Space` 之一。点击画布获得焦点，按 Esc 或切换窗口释放。无全局按键、长按重复或任意字符输入。 |
 | `event = timer` | 上一次请求的单次唤醒。每次返回重新决定是否继续。 |
@@ -103,14 +132,14 @@ return f;
 一次请求及响应如下，实例名和代次仅作示例。
 
 ```json
-{"protocol":1,"type":"action","requestId":2,"generation":7,"permissions":0,"packageId":"canvas-pad","instanceId":"a","action":"canvas.v1","values":{"width":"344","height":"326","dpi":"96","focused":"1","event":"key","key":"Right","x":"0","y":"0","endX":"0","endY":"0","state":"7"}}
+{"protocol":1,"type":"action","requestId":2,"generation":7,"permissions":0,"packageId":"canvas-pad","instanceId":"a","action":"canvas.v1","values":{"width":"344","height":"326","dpi":"96","focused":"1","event":"key","key":"Right","menuAction":"","x":"0","y":"0","endX":"0","endY":"0","state":"7"}}
 ```
 
 ```json
 {"protocol":1,"type":"ack","requestId":2,"generation":7,"permissions":0,"packageId":"canvas-pad","instanceId":"a","action":"canvas.v1","values":{"state":"8","frame":"{\"items\":[[\"rect\",80,20,56,56,2904943,12,20,20,56,56],[\"text\",80,20,56,56,16777215,24,\"8\",20,20,56,56]],\"durationMs\":150,\"nextMs\":0}"}}
 ```
 
-`frame` 是紧凑 JSON 字符串，最多 32768 个 UTF-16 代码单元，必须包含且仅包含 `items`、`durationMs` 和 `nextMs`。指令数组的字段顺序为 `["rect",x,y,w,h,rgb,radius]` 或 `["text",x,y,w,h,rgb,size,label]`，可在末尾追加四个起始框数值。事件不适用的键名为空串、坐标为 0。`focused` 取 `"1"` 或 `"0"`。
+`frame` 是紧凑 JSON 字符串，最多 32768 个 UTF-16 代码单元，必须包含且仅包含 `items`、`durationMs` 和 `nextMs`。指令数组的字段顺序为 `["rect",x,y,w,h,rgb,radius]` 或 `["text",x,y,w,h,rgb,size,label]`，可在末尾追加四个起始框数值。事件不适用的键名和 `menuAction` 为空串、坐标为 0，`focused` 取 `"1"` 或 `"0"`。已订阅且获准的 `openData` 会在请求 `values` 中附加 `open.clock.iso` 或 `open.media.*` 字段。
 
 ## 第三方右键菜单
 
