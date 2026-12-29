@@ -4,6 +4,8 @@
 
 **Vitro Desktop Windows x64 正式版支持 API 3 独立进程插件。** 使用已安装的 `Vitro.exe` 即可运行交互画布。先看[正式版开发](docs/API3.md#正式版开发)、[隔离调试](docs/API3.md#隔离调试)或[安装到日常桌面](docs/API3.md#安装到日常桌面)。
 
+API 3 不限编程语言。C++ 可使用仓库提供的单头文件 SDK。Rust、C#、Go 等语言可按[进程通信协议](docs/API3.md#其他语言的线协议)实现包内入口 `EXE`，由该进程直接与 Vitro 通信。
+
 只需要声明式布局与系统数据绑定时可选 API 2。组件使用声明式 `manifest.json` 和 `face.json`，由 Vitro Core 负责校验、渲染、布局、实例配置和生命周期管理。
 
 ## 仓库内容
